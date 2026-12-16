@@ -510,15 +510,17 @@ AGV/
 │       ├── rotas.py               # aplicação Flask e API REST
 │       ├── mjpeg.py               # streams MJPEG
 │       └── static/                # painel.html, painel.css, painel.js e js/ (um módulo por assunto)
-├── tests/                         # 285 testes, todos sem hardware (seção 22.1)
+├── tests/                         # 301 testes, todos sem hardware (seção 22.1)
 │   ├── apoio.py                   # serial falsa, parada controlada dos loops, isolamento do estado e dos bancos
 │   ├── simulador_kinect.py        # quadros de profundidade simulados numa sala (testes do mapa)
 │   ├── simulador_agv.py           # AGV virtual: Kinect, RPLIDAR, firmware e cinemática (seção 22.5)
 │   └── test_*.py                  # controle, API, serial, rostos, captura, aprendizado, mapa...
-├── .github/workflows/ci.yml       # CI: testes, lint, imagem Docker e executável
+├── .github/
+│   ├── workflows/ci.yml           # CI: testes, lint, imagem Docker e executável
+│   └── scripts/anotar_erro.py     # publica o fim do log como anotação de erro no CI
 ├── docs/
 │   ├── diagrams/                  # arquitetura e janelas de profundidade (SVG)
-│   ├── documents/                 # síntese do artigo científico
+│   ├── documents/                 # síntese do artigo, respostas do SUS (CSV) e TCLE/
 │   └── images/                    # capturas de tela do painel e do HUD
 ├── logs/                          # rostos, aprendizado.db e mapas.db gerados em runtime (fora do Git)
 ├── launch_production.py           # ponto de entrada: sobe o servidor e abre o navegador
@@ -552,7 +554,7 @@ AGV/
 | `tests/` | Testes automatizados (`unittest`) que rodam sem o hardware conectado |
 | `docs/diagrams/` | Diagramas técnicos do projeto atual |
 | `docs/images/` | Capturas de tela da interface |
-| `docs/documents/` | Material da pesquisa (síntese do artigo) |
+| `docs/documents/` | Material da pesquisa: síntese do artigo, respostas do questionário SUS e termos de consentimento (TCLE) |
 | `logs/` | Dados gerados em execução: `encodings.pkl`, fotos de rosto, `aprendizado.db` e `mapas.db`. Ignorado pelo Git. No executável, fica ao lado do binário; `AGV_DADOS_DIR` muda o local |
 
 ---
