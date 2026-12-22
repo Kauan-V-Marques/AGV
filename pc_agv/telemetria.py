@@ -13,6 +13,7 @@ from pc_agv.hardware import arduino as arduino_link
 from pc_agv.hardware import kinect
 from pc_agv.hardware import rplidar
 from pc_agv.mapeamento import servico as mapeamento
+from pc_agv.registro import servico as registro
 from pc_agv.visao import rostos
 
 
@@ -74,6 +75,7 @@ def status_snapshot() -> dict:
         "face": rostos.face_status_snapshot(),
         "ia": aprendizado.status_snapshot(),
         "mapa": mapeamento.resumo(),
+        "registro": registro.status_snapshot(),
         "settings": dict(estado.settings),
         "runtime": {
             "host": DEFAULT_HOST,

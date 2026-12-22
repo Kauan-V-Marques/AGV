@@ -200,6 +200,14 @@ AGV_TRASEIRA_M = env_float("AGV_TRASEIRA_M", 0.30, 0.0)
 AGV_LARGURA_M = env_float("AGV_LARGURA_M", 0.50, 0.0)
 # Varredura mais velha que isso nao vale para seguranca nem para o mapa.
 LIDAR_VELHO_S = env_float("AGV_LIDAR_VELHO_S", 0.6, 0.05)
+# Gravador de operacao (pc_agv/registro): amostras de telemetria, eventos e sessoes de experimento.
+REGISTRO_ENABLED = env_bool("AGV_REGISTRO_ENABLED", True)
+REGISTRO_DB_FILE = os.path.join(DADOS_DIR, "registro.db")
+REGISTRO_HZ = env_float("AGV_REGISTRO_HZ", 5.0, 0.2, 50.0)
+# Folga (m) abaixo da qual conta uma quase-colisao; mesmo limite do nivel "perigo" do painel.
+REGISTRO_QUASE_COLISAO_M = env_float("AGV_REGISTRO_QUASE_COLISAO_M", 0.35, 0.05, 5.0)
+# Amostras fora de sessao mais velhas que isso sao apagadas (0 = nunca); sessoes nunca sao apagadas.
+REGISTRO_RETENCAO_DIAS = env_float("AGV_REGISTRO_RETENCAO_DIAS", 7.0, 0.0)
 # Tamanho maximo de upload (foto de rosto); acima disso a API responde 413.
 MAX_UPLOAD_MB = env_float("AGV_MAX_UPLOAD_MB", 10.0, 0.1)
 

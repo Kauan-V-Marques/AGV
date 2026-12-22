@@ -11,6 +11,7 @@ import {
   setMode,
   setupControlSurface,
 } from "./js/controle.js";
+import { iniciarExperimento } from "./js/experimento.js";
 import { desenharGraficos, iniciarSetores } from "./js/graficos.js";
 import { iniciarNavegacao } from "./js/navegacao.js";
 import { ensureAudioReady, iniciarRostos } from "./js/rostos.js";
@@ -45,6 +46,7 @@ iniciarRostos();
 iniciarAprendizado();
 iniciarMapa();
 iniciarRadar();
+iniciarExperimento();
 $("btn-foto").addEventListener("click", tirarFoto);
 
 // O navegador so libera o audio depois de uma interacao do usuario.

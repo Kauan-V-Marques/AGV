@@ -177,7 +177,7 @@ Persona e jornada do usuário, quando elaboradas, ficam em [`docs/documents/`](d
 
 | ID | Funcionalidade | Descrição | Status |
 |---|---|---|---|
-| RF01 | Painel web | Interface de teleoperação servida pelo próprio AGV, aberta em qualquer navegador da mesma rede e organizada por um menu lateral: Painel, Câmeras, Telemetria, Aprendizado, Mapa e Configurações | ✅ |
+| RF01 | Painel web | Interface de teleoperação servida pelo próprio AGV, aberta em qualquer navegador da mesma rede e organizada por um menu lateral: Painel, Câmeras, Telemetria, Aprendizado, Mapa, Experimento e Configurações | ✅ |
 | RF02 | Vídeo RGB ao vivo | Stream MJPEG da câmera RGB do Kinect v1 | ✅ |
 | RF03 | Mapa de profundidade | Profundidade do Kinect colorida (mapa *JET*: quente = perto) | ✅ |
 | RF04 | Telemetria de distâncias | Distância frontal e folgas à esquerda, ao centro e à direita, em metros | ✅ |
@@ -213,7 +213,7 @@ Persona e jornada do usuário, quando elaboradas, ficam em [`docs/documents/`](d
 | RF34 | Distância ancorada (RA registrada) | Mostrar a distância junto ao obstáculo, acompanhando-o no vídeo | ⬜ |
 | RF35 | Zona de segurança (RA registrada) | Faixa projetada no piso do vídeo indicando a área de risco à frente do AGV | ⬜ |
 | RF36 | Alinhamento RGB × profundidade | Registrar o mapa de profundidade na imagem RGB (pré-requisito de RF33–RF35) | ⬜ |
-| RF37 | Registro do experimento | Gravar tempo, colisões, intervenções, RTT e FPS de cada sessão, com as paradas por falha técnica (perda de vídeo, watchdog, queda de comunicação) registradas à parte | ⬜ |
+| RF37 | Registro do experimento | Gravador de operação (`pc_agv/registro`, `logs/registro.db`): amostras a 5 Hz, sessões por participante anônimo e condição, quase-colisões, intervenções, paradas, reversões de direção, FPS e falhas técnicas registradas à parte, comparação por condição e exportação CSV ([detalhes](docs/documents/experiment-recorder.md)). Falta o RTT medido no navegador | 🚧 |
 | RF38 | Alternância de condição | Ligar/desligar as sobreposições para comparar HUD × HUD + RA, com o mesmo processamento no servidor nas duas condições | ⬜ |
 | RF39 | Aviso de zona não medida | Quando a região à frente não tiver leitura válida (abaixo do alcance mínimo do Kinect), mostrar um aviso no vídeo em vez de omitir a informação | ⬜ |
 | RF40 | RPLIDAR 360° | Driver serial próprio (protocolo Slamtec, sem SDK) para A1/A2/A3: liga o motor, lê as voltas, converte para o referencial do AGV e calcula a folga até a borda do chassi em 8 setores (frente, diagonais, lados e traseira); o que está perto demais para o laser medir (abaixo de 0,15 m) conta como obstáculo, não como caminho livre | ✅ |
@@ -317,7 +317,8 @@ Servidor Flask (pc_agv/web/rotas.py)
    ├── agv-autopilot  controle.py         → regras por distância (autônomo) ou rede treinada (IA)
    ├── agv-control    controle.py         → hardware/arduino.py → PySerial → Arduino Uno → motores BLDC
    ├── agv-aprendizado aprendizado/       → grava exemplos e treina a rede (logs/aprendizado.db)
-   └── agv-mapeamento mapeamento/         → odometria visual + mapa de ocupação (logs/mapas.db)
+   ├── agv-mapeamento mapeamento/         → odometria visual + mapa de ocupação (logs/mapas.db)
+   └── agv-registro   registro/           → amostras, eventos e sessões do experimento (logs/registro.db)
 ```
 
 ### Threads do servidor
@@ -332,6 +333,7 @@ Servidor Flask (pc_agv/web/rotas.py)
 | `agv-control` | `controle.py` | 0,12 s | Escolhe o comando (manual, autônomo, IA, correção do operador ou watchdog) e envia ao Arduino |
 | `agv-aprendizado` | `aprendizado/servico.py` | 0,2 s | Grava exemplos; a cada 10 s poda o banco e decide se treina sozinho (o treino roda em `agv-treino`) |
 | `agv-mapeamento` | `mapeamento/servico.py` | 0,25 s | Com o mapeamento ligado: varredura (laser ou Kinect), odometria por casamento de varreduras e atualização do mapa |
+| `agv-registro` | `registro/servico.py` | 0,2 s | Gravador de operação: amostra o estado, detecta eventos (quase-colisão, troca de modo, correção, falhas) e grava em lote a cada 1 s |
 
 ### Ligações físicas
 
@@ -497,6 +499,11 @@ AGV/
 │   │   ├── calibracao.py          # montagem do RPLIDAR pelo Kinect (funções puras)
 │   │   ├── banco.py               # SQLite: mapas salvos
 │   │   └── servico.py             # thread do mapeamento e comandos da API
+│   ├── registro/                  # gravador de operação e sessões do experimento
+│   │   ├── eventos.py             # detector de eventos (funções puras)
+│   │   ├── metricas.py            # métricas de sessão e comparação por condição (funções puras)
+│   │   ├── banco.py               # SQLite: amostras, eventos e sessões
+│   │   └── servico.py             # thread do gravador, sessões e exportação CSV
 │   ├── hardware/
 │   │   ├── kinect.py              # captura RGB-D, tilt e liberação do USB
 │   │   ├── zed.py                 # captura da câmera ZED (ou de outra webcam)
@@ -510,7 +517,7 @@ AGV/
 │       ├── rotas.py               # aplicação Flask e API REST
 │       ├── mjpeg.py               # streams MJPEG
 │       └── static/                # painel.html, painel.css, painel.js e js/ (um módulo por assunto)
-├── tests/                         # 301 testes, todos sem hardware (seção 22.1)
+├── tests/                         # 341 testes, todos sem hardware (seção 22.1)
 │   ├── apoio.py                   # serial falsa, parada controlada dos loops, isolamento do estado e dos bancos
 │   ├── simulador_kinect.py        # quadros de profundidade simulados numa sala (testes do mapa)
 │   ├── simulador_agv.py           # AGV virtual: Kinect, RPLIDAR, firmware e cinemática (seção 22.5)
@@ -522,7 +529,7 @@ AGV/
 │   ├── diagrams/                  # arquitetura e janelas de profundidade (SVG)
 │   ├── documents/                 # síntese do artigo, respostas do SUS (CSV) e TCLE/
 │   └── images/                    # capturas de tela do painel e do HUD
-├── logs/                          # rostos, aprendizado.db e mapas.db gerados em runtime (fora do Git)
+├── logs/                          # rostos, aprendizado.db, mapas.db e registro.db gerados em runtime (fora do Git)
 ├── launch_production.py           # ponto de entrada: sobe o servidor e abre o navegador
 ├── launch_production.spec         # receita do PyInstaller (executável único)
 ├── requirements.txt               # dependências Python (faixas testadas)
@@ -686,6 +693,11 @@ Quase todos os módulos também importam `config.py` (variáveis `AGV_*`) e `uti
 | GET | `/api/mapa/status` · `/api/mapa/lista` · `/api/mapa/imagem.png` | Mapa ao vivo (pose, trajeto, varredura, recorte), mapas salvos e imagem do mapa |
 | POST | `/api/mapa/ligar` · `pausar` · `novo` · `salvar` · `config` | Controla o mapeamento, salva com nome e ajusta o avanço do Kinect |
 | POST | `/api/mapa/<id>/abrir` · `/api/mapa/<id>/apagar` | Abre um mapa salvo para consulta ou o apaga |
+| GET | `/api/registro/status` · `/api/registro/eventos` | Estado do gravador de operação e eventos recentes |
+| GET/POST | `/api/registro/sessoes` | Lista as sessões com as métricas / inicia uma sessão (`participante`, `condicao`, `observacao`) |
+| GET | `/api/registro/sessoes/<id>` · `/api/registro/sessoes/<id>/amostras.csv` | Sessão com métricas e linha do tempo de eventos; amostras em CSV |
+| POST | `/api/registro/sessoes/<id>/encerrar` · `/api/registro/sessoes/<id>/apagar` | Encerra a sessão aberta ou apaga uma encerrada |
+| GET | `/api/registro/comparacao` | Média, desvio, mínimo e máximo de cada métrica por condição |
 
 Exemplo de comando manual:
 
@@ -733,7 +745,7 @@ flowchart TD
 
 ### Bancos de dados (SQLite)
 
-Dois arquivos em `logs/`: `aprendizado.db` (tabelas `sessoes`, `amostras`, `modelos` e `meta`) e `mapas.db` (tabelas `mapas` e `meta`). A tabela `meta` guarda as preferências de cada recurso.
+Três arquivos em `logs/`: `aprendizado.db` (tabelas `sessoes`, `amostras`, `modelos` e `meta`), `mapas.db` (tabelas `mapas` e `meta`) e `registro.db` (tabelas `sessoes`, `amostras` e `eventos` do gravador de operação, descritas em [experiment-recorder.md](docs/documents/experiment-recorder.md)). A tabela `meta` guarda as preferências de cada recurso.
 
 ```mermaid
 erDiagram
@@ -904,6 +916,10 @@ cp agv.env.exemplo agv.env                                  # configuração loc
 | `AGV_ZED_WEBCAM_GENERICA` | `1` | Sem ZED, usa outra webcam como câmera traseira (`0` = só ZED) |
 | `AGV_ZED_STREAM_FPS` | `10` | Quadros por segundo do stream da câmera traseira para o navegador (`AGV_ZED_FPS` é o da captura) |
 | `AGV_ENV_ARQUIVO` | `agv.env` na raiz | Arquivo de configuração local lido pelo launcher |
+| `AGV_REGISTRO_ENABLED` | `1` | Liga o gravador de operação (`logs/registro.db`) |
+| `AGV_REGISTRO_HZ` | `5` | Amostras por segundo do gravador (0,2 a 50) |
+| `AGV_REGISTRO_QUASE_COLISAO_M` | `0.35` | Folga abaixo da qual conta uma quase-colisão |
+| `AGV_REGISTRO_RETENCAO_DIAS` | `7` | Amostras fora de sessão mais velhas que isso são apagadas (`0` = nunca); sessões nunca são apagadas |
 
 **Arquivo `agv.env`.** Em vez de exportar variáveis, copie `agv.env.exemplo` para `agv.env` e ajuste; o launcher lê o arquivo ao iniciar, e uma variável já exportada no ambiente tem prioridade.
 
@@ -1456,16 +1472,17 @@ Rodam com `python -m unittest discover -s tests -v`, sem nenhum hardware: a seri
 | `test_mapeamento.py` | Poses e ICP, varredura, mapa de ocupação, banco dos mapas e **odometria numa sala simulada com ruído do Kinect**: parado sem deriva, reta + giro, curvas com o Kinect à frente do eixo, vista tapada e salto impossível recusado | 30 |
 | `test_config.py` | Pasta de dados no código-fonte, no executável e por `AGV_DADOS_DIR` | 4 |
 | `test_arduino_envio.py` / `test_arduino_serial.py` | Tabela do protocolo `aceleração,direção`, limite de velocidade, ré, cabo desconectado, conexão (sem pyserial, sem porta, sem permissão/`dialout`), leitura do retorno do firmware | 21 |
-| `test_rotas.py` | As 35 rotas da API: painel, streams MJPEG, status, controle (inclusive modo IA), parada total, limite de velocidade, rostos, aprendizado, mapa, entradas inválidas (400) e upload grande demais (413) | 40 |
+| `test_rotas.py` | As 36 rotas da API (as 8 do gravador estão em `test_registro.py`): painel, streams MJPEG, status, controle (inclusive modo IA), parada total, limite de velocidade, rostos, aprendizado, mapa, entradas inválidas (400) e upload grande demais (413) | 40 |
 | `test_rostos.py` | Banco de rostos (formato atual e antigo, arquivo corrompido não é apagado), regra de seleção com margem anti-impostor, fila de quadros e **cadastro com sucesso** | 19 |
 | `test_captura.py` | Fluxo completo do Kinect (callback → quadro BGR → distâncias no estado), disponibilidade do Kinect, tilt, ZED com rosto marcado e leitor do FFmpeg | 18 |
 | `test_depth_metrics.py` | Distância pelo ponto mais próximo, fundo distante, leituras inválidas, formato em mm e desvio no autônomo | 6 |
 | `test_kinect_release.py` | Liberação dos módulos do kernel, reconexão, tilt e estabilização | 9 |
-| `test_telemetria_mjpeg_runtime.py` / `test_servidor.py` | `/api/status`, quadros MJPEG, start/stop das oito threads e servidor HTTP real numa porta livre | 8 |
+| `test_telemetria_mjpeg_runtime.py` / `test_servidor.py` | `/api/status`, quadros MJPEG, start/stop das nove threads e servidor HTTP real numa porta livre | 8 |
+| `test_registro.py` | Gravador de operação: detector de eventos (troca de modo, quase-colisão com histerese, correção, falhas), métricas de sessão (tempo por modo, reversões de direção, tempo parado), comparação por condição, banco (uma sessão aberta por vez, retenção que preserva sessões, leitura em lotes, cascata), amostra juntando Kinect e LIDAR, banco corrompido preservado, sessão retomada após reiniciar e as 8 rotas (fluxo completo, CSV, 400/404/409/503) | 26 |
 | `test_simulacao.py` | **AGV virtual em malha fechada** (seção 22.5): armazém sem colisões, saída de beco sem saída, caixa na zona cega do Kinect, caixa encostada no laser da quina (sem a correção, bate), mapa com o laser dirigindo pelo autônomo, colisão do chassi e modelo do firmware | 7 |
 | `test_lidar.py` | Protocolo do RPLIDAR (comandos, amostras, realinhamento depois de lixo, ângulo impossível), abertura com serial falsa (motor, saúde com erro, sem resposta), referencial do AGV, máscara, folgas pela borda do chassi, thread publicando voltas (inclusive as amostras sem eco), **perto demais para o laser** (buraco largo, na beira de algo perto, leitura abaixo do mínimo, objeto que chegou perto, buraco no 0°, falha isolada e fim de corredor que continuam livres, laser tapado, caixa encostada no laser da quina), **autônomo com LIDAR** (zona cega do Kinect, lado encostado, ré quando encurralado, parede lateral), espaço de giro (recua até ter espaço, para sem saída, corredor estreito reto), ré da IA bloqueada e IA sem curva sem espaço, **mapa com o laser numa sala simulada**, **calibração da montagem** (recupera ângulo e posição; recusa parede reta), Arduino ignorando a porta do laser e as `ttyS`, webcam genérica, `agv.env` e `/api/lidar` | 60 |
 
-**Resumo:** 301 testes, todos aprovados (Windows 10 / Python 3.11.9, Ubuntu 24.04 no CI e Ubuntu 22.04 / Python 3.10.12 no notebook do AGV), em cerca de 20 s. Cobertura do pacote `pc_agv`: **90%**.
+**Resumo:** 341 testes Python e 26 testes do painel (`node --test tests/js/`), todos aprovados (Windows 10 / Python 3.11.9, Ubuntu 24.04 no CI e Ubuntu 22.04 / Python 3.10.12 no notebook do AGV), em cerca de 20 s. Cobertura do pacote `pc_agv`: **92%** (`registro/`: 95–100%).
 
 | Módulo | Cobertura | Módulo | Cobertura |
 |---|---|---|---|
@@ -1484,7 +1501,7 @@ O CI também **monta a imagem Docker** e **gera o executável do PyInstaller** n
 ```mermaid
 flowchart LR
     subgraph T["Testes e lint"]
-        T1["Dependências do sistema<br/>e do Python"] --> T2["ruff check"] --> T3["Sintaxe dos<br/>módulos JS"] --> T4["285 testes com<br/>cobertura mínima de 80%"]
+        T1["Dependências do sistema<br/>e do Python"] --> T2["ruff check"] --> T3["Sintaxe dos<br/>módulos JS"] --> T4["341 testes com<br/>cobertura mínima de 80%"]
     end
     subgraph D["Imagem Docker"]
         D1["docker build"] --> D2["Driver do Kinect<br/>importa na imagem"] --> D3["Servidor responde<br/>sem hardware"]

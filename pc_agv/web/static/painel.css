@@ -1363,6 +1363,25 @@ body.hud-active { overflow: hidden; }
 .lista-mapas small { font-size: 11px; color: var(--texto-suave); }
 .lista-mapas li.vazio { justify-content: center; padding: 18px; font-size: 13px; color: var(--texto-suave); background: transparent; border-style: dashed; }
 
+/* ── Experimento ─────────────────────────────────────────────── */
+.grade-experimento {
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  grid-template-areas: "sessao comparacao" "sessoes sessoes";
+  gap: var(--gap);
+}
+.e-sessao { grid-area: sessao; }
+.e-comparacao { grid-area: comparacao; }
+.e-sessoes { grid-area: sessoes; }
+.grade-experimento input[type="text"], .grade-experimento select { width: 100%; min-width: 0; }
+.menu-selo.selo-gravando {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.45);
+  animation: piscar-suave 1.6s ease-in-out infinite;
+}
+.tabela .acoes-linha { display: flex; gap: 6px; justify-content: flex-end; white-space: nowrap; }
+
 @media (max-width: 1440px) {
   .dash {
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
@@ -1384,6 +1403,7 @@ body.hud-active { overflow: hidden; }
   .ia-indicadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grade-ia { grid-template-columns: minmax(0, 1fr); grid-template-areas: "passos" "ajustes" "curva" "modelos"; }
   .grade-mapa { grid-template-columns: minmax(0, 1fr); grid-template-areas: "mapa" "controles" "salvos"; grid-template-rows: auto; }
+  .grade-experimento { grid-template-columns: minmax(0, 1fr); grid-template-areas: "sessao" "comparacao" "sessoes"; }
   .mapa-area { min-height: 380px; }
   .grade-metricas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .radar { grid-template-columns: minmax(0, 1fr); }

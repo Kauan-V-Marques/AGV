@@ -1,4 +1,5 @@
-"""Ciclo de vida das threads do agv (Kinect, RPLIDAR, ZED, rostos, autopiloto, controle, aprendizado e mapa)."""
+"""Ciclo de vida das threads do agv (Kinect, RPLIDAR, ZED, rostos, autopiloto, controle, aprendizado, mapa
+e gravador de operacao)."""
 
 import atexit
 import threading
@@ -11,6 +12,7 @@ from pc_agv import estado
 from pc_agv.aprendizado import servico as aprendizado
 from pc_agv.hardware import arduino, kinect, rplidar, zed
 from pc_agv.mapeamento import servico as mapeamento
+from pc_agv.registro import servico as registro
 from pc_agv.visao import rostos
 
 
@@ -33,6 +35,7 @@ def start_runtime() -> None:
         rostos.load_known_faces()
         aprendizado.iniciar()
         mapeamento.iniciar()
+        registro.iniciar()
 
         specs = [
             ("agv-kinect", kinect.capture_loop),
@@ -43,6 +46,7 @@ def start_runtime() -> None:
             ("agv-control", controle.control_loop),
             ("agv-aprendizado", aprendizado.aprendizado_loop),
             ("agv-mapeamento", mapeamento.mapeamento_loop),
+            ("agv-registro", registro.registro_loop),
         ]
         for name, target in specs:
             thread = threading.Thread(target=target, daemon=True, name=name)
@@ -68,6 +72,7 @@ def stop_runtime() -> None:
     _threads.clear()
     aprendizado.encerrar()
     mapeamento.encerrar()
+    registro.encerrar()
     log.info("Runtime agv finalizado")
 
 

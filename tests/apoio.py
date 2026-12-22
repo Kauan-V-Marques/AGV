@@ -13,6 +13,8 @@ from pc_agv.hardware import arduino
 from pc_agv.mapeamento import servico as servico_mapa
 from pc_agv.mapeamento.grade import Grade
 from pc_agv.mapeamento.odometria import Odometria
+from pc_agv.registro import servico as servico_registro
+from pc_agv.registro.eventos import DetectorEventos
 from pc_agv.visao import rostos
 
 
@@ -160,3 +162,27 @@ def mapeamento_isolado(abrir: bool = True, tamanho_m: float = 12.0):
             yield caminho
         finally:
             servico_mapa.encerrar()
+
+
+@contextlib.contextmanager
+def registro_isolado(abrir: bool = True):
+    """Gravador de operacao com banco proprio numa pasta temporaria; o estado do modulo volta ao sair."""
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as pasta, contextlib.ExitStack() as pilha:
+        valores = {
+            "_banco": None,
+            "_erro_banco": None,
+            "_detector": DetectorEventos(limiar_m=0.35),
+            "_pendentes": {"amostras": [], "eventos": []},
+            "_sessao": None,
+            "_contagem": {"amostras": 0, "eventos": 0},
+            "_ultima_amostra": None,
+        }
+        for nome, valor in valores.items():
+            pilha.enter_context(patch.object(servico_registro, nome, valor))
+        caminho = os.path.join(pasta, "registro.db")
+        if abrir:
+            servico_registro.iniciar(caminho)
+        try:
+            yield caminho
+        finally:
+            servico_registro.encerrar()

@@ -13,6 +13,7 @@
     <symbol id="i-agv" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="10" rx="2"/><circle cx="8" cy="18.5" r="1.6"/><circle cx="16" cy="18.5" r="1.6"/><path d="M8 7V4.5h8V7M9 11h6"/></symbol>
     <symbol id="i-painel" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="10" rx="1.5"/><rect x="13" y="3" width="8" height="6" rx="1.5"/><rect x="13" y="11" width="8" height="10" rx="1.5"/><rect x="3" y="15" width="8" height="6" rx="1.5"/></symbol>
     <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h2.2l1.6-2h7.4l1.6 2h2.2A1.5 1.5 0 0 1 21 7.5v10A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/><circle cx="12" cy="12.5" r="3.5"/></symbol>
+    <symbol id="i-prancheta" viewBox="0 0 24 24"><path d="M8 4h8v3H8z"/><path d="M8 5.5H5.5V21h13V5.5H16"/><path d="M8.5 12l2 2 4-4.5M8.5 17.5h7"/></symbol>
     <symbol id="i-grafico" viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 5-7 4 4"/><path d="M3 21h18"/></symbol>
     <symbol id="i-ajustes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
     <symbol id="i-mapa" viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></symbol>
@@ -65,6 +66,9 @@
       </button>
       <button class="menu-item" type="button" data-secao="mapa">
         <svg><use href="#i-mapa"/></svg><span>Mapa</span><em class="menu-selo selo-mapa" id="menu-selo-mapa" hidden>mapeando</em>
+      </button>
+      <button class="menu-item" type="button" data-secao="experimento">
+        <svg><use href="#i-prancheta"/></svg><span>Experimento</span><em class="menu-selo selo-gravando" id="menu-selo-sessao" hidden>gravando</em>
       </button>
       <button class="menu-item" type="button" data-secao="configuracoes">
         <svg><use href="#i-ajustes"/></svg><span>Configurações</span>
@@ -521,6 +525,85 @@
             <ul class="lista-mapas" id="lista-mapas">
               <li class="vazio">Nenhum mapa salvo ainda.</li>
             </ul>
+          </article>
+        </div>
+      </section>
+
+      <!-- ── Experimento (gravador de operacao) ──────────────────── -->
+      <section class="secao" id="secao-experimento" data-titulo="Experimento" hidden>
+        <div class="alerta-ia" id="exp-alerta" role="alert" hidden>
+          <svg><use href="#i-parar"/></svg><p id="exp-alerta-texto">Banco do registro indisponível.</p>
+        </div>
+
+        <div class="ia-indicadores">
+          <div class="kpi">
+            <span class="kpi-icone"><svg><use href="#i-prancheta"/></svg></span>
+            <div><span>Sessão</span><strong id="exp-sessao">--</strong><small id="exp-sessao-detalhe">nenhuma sessão em andamento</small></div>
+          </div>
+          <div class="kpi">
+            <span class="kpi-icone"><svg><use href="#i-play"/></svg></span>
+            <div><span>Duração</span><strong id="exp-duracao">--</strong><small>desde o início da sessão</small></div>
+          </div>
+          <div class="kpi">
+            <span class="kpi-icone"><svg><use href="#i-alvo"/></svg></span>
+            <div><span>Folga agora</span><strong id="exp-folga">--</strong><small id="exp-folga-detalhe">menor distância (Kinect + LIDAR)</small></div>
+          </div>
+          <div class="kpi">
+            <span class="kpi-icone"><svg><use href="#i-grafico"/></svg></span>
+            <div><span>Gravado</span><strong id="exp-gravado">--</strong><small id="exp-gravado-detalhe">amostras · eventos</small></div>
+          </div>
+        </div>
+
+        <div class="grade-experimento">
+          <article class="quadro e-sessao">
+            <header class="quadro-topo"><h2>Nova sessão</h2><span class="quadro-sub">os dados ficam em logs/registro.db</span></header>
+            <div class="bloco">
+              <div class="linha-config">
+                <label for="exp-participante">Código do participante</label>
+                <input id="exp-participante" type="text" maxlength="20" placeholder="P01" autocomplete="off">
+              </div>
+              <div class="linha-config">
+                <label for="exp-condicao">Condição</label>
+                <select id="exp-condicao">
+                  <option value="com_ra">Com RA</option>
+                  <option value="sem_ra">Sem RA</option>
+                  <option value="treino">Treino</option>
+                </select>
+              </div>
+              <div class="linha-config">
+                <label for="exp-observacao">Observação</label>
+                <input id="exp-observacao" type="text" maxlength="200" placeholder="Percurso A, iluminação normal" autocomplete="off">
+              </div>
+              <p class="dica">Use só códigos anônimos (P01, P02...): nomes e dados pessoais não entram no banco.</p>
+            </div>
+            <div class="bloco acoes-mapa">
+              <button class="botao botao-primario" type="button" id="btn-exp-iniciar"><svg><use href="#i-play"/></svg><span>Iniciar sessão</span></button>
+              <button class="botao" type="button" id="btn-exp-encerrar" disabled><svg><use href="#i-parar"/></svg><span>Encerrar</span></button>
+            </div>
+          </article>
+
+          <article class="quadro e-comparacao">
+            <header class="quadro-topo"><h2>Comparação por condição</h2><span class="quadro-sub">média ± desvio das sessões encerradas</span></header>
+            <div class="tabela-rolagem">
+              <table class="tabela">
+                <thead><tr><th>Métrica</th><th id="exp-cond-a">--</th><th id="exp-cond-b">--</th></tr></thead>
+                <tbody id="exp-comparacao-corpo">
+                  <tr><td colspan="3" class="vazio">Encerre sessões em duas condições para comparar.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="quadro e-sessoes">
+            <header class="quadro-topo"><h2>Sessões</h2><span class="quadro-sub">quase-colisão = folga abaixo do limite de perigo</span></header>
+            <div class="tabela-rolagem">
+              <table class="tabela">
+                <thead><tr><th>#</th><th>Participante</th><th>Condição</th><th>Duração</th><th>Quase-colisões</th><th>Folga mín.</th><th>Paradas</th><th>Reversões/min</th><th></th></tr></thead>
+                <tbody id="exp-sessoes-corpo">
+                  <tr><td colspan="9" class="vazio">Nenhuma sessão gravada ainda.</td></tr>
+                </tbody>
+              </table>
+            </div>
           </article>
         </div>
       </section>

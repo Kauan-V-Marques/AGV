@@ -6,7 +6,7 @@ import { aoMostrarMapa, desenharMapa } from "./mapa.js";
 import { $, gravarPreferencia, lerPreferencia } from "./util.js";
 import { posicionarVideos } from "./videos.js";
 
-const SECOES = ["painel", "cameras", "telemetria", "aprendizado", "mapa", "configuracoes"];
+const SECOES = ["painel", "cameras", "telemetria", "aprendizado", "mapa", "experimento", "configuracoes"];
 
 function fecharMenu() {
   document.body.classList.remove("menu-aberto");

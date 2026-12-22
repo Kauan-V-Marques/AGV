@@ -88,7 +88,7 @@ class TestRuntime(unittest.TestCase):
         runtime.stop_runtime()
         estado.stop_event.clear()
 
-    def test_sobe_as_oito_threads_uma_vez_e_encerra(self):
+    def test_sobe_as_nove_threads_uma_vez_e_encerra(self):
         chamadas = []
 
         def alvo(nome):
@@ -108,6 +108,9 @@ class TestRuntime(unittest.TestCase):
                 patch("pc_agv.mapeamento.servico.mapeamento_loop", alvo("mapa")), \
                 patch("pc_agv.mapeamento.servico.iniciar") as abrir_mapas, \
                 patch("pc_agv.mapeamento.servico.encerrar") as fechar_mapas, \
+                patch("pc_agv.registro.servico.registro_loop", alvo("registro")), \
+                patch("pc_agv.registro.servico.iniciar") as abrir_registro, \
+                patch("pc_agv.registro.servico.encerrar") as fechar_registro, \
                 patch("pc_agv.visao.rostos.load_known_faces") as carregar, \
                 patch("pc_agv.hardware.arduino.close") as fechar:
             runtime.start_runtime()
@@ -117,14 +120,20 @@ class TestRuntime(unittest.TestCase):
 
         self.assertEqual(
             nomes,
-            ["agv-aprendizado", "agv-autopilot", "agv-control", "agv-kinect", "agv-lidar", "agv-mapeamento", "agv-zed", "agv-zed-face"],
+            ["agv-aprendizado", "agv-autopilot", "agv-control", "agv-kinect", "agv-lidar", "agv-mapeamento",
+             "agv-registro", "agv-zed", "agv-zed-face"],
         )
-        self.assertEqual(sorted(chamadas), ["aprendizado", "autopiloto", "controle", "kinect", "lidar", "mapa", "rostos", "zed"])
+        self.assertEqual(
+            sorted(chamadas),
+            ["aprendizado", "autopiloto", "controle", "kinect", "lidar", "mapa", "registro", "rostos", "zed"],
+        )
         carregar.assert_called_once_with()
         abrir_banco.assert_called_once_with()
         fechar_banco.assert_called_once_with()
         abrir_mapas.assert_called_once_with()
         fechar_mapas.assert_called_once_with()
+        abrir_registro.assert_called_once_with()
+        fechar_registro.assert_called_once_with()
         fechar.assert_called_once_with()
         self.assertTrue(estado.stop_event.is_set())
         self.assertEqual(runtime._threads, [])

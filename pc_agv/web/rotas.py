@@ -24,6 +24,7 @@ from pc_agv.hardware import arduino
 from pc_agv.hardware import kinect
 from pc_agv.hardware import rplidar
 from pc_agv.mapeamento import servico as mapeamento
+from pc_agv.registro import servico as registro
 from pc_agv.visao import rostos
 from pc_agv.web import mjpeg
 
@@ -304,6 +305,7 @@ def route_stop():
         estado.control_state["arduino_sent"] = True
         estado.control_state["arduino_error"] = None
     _enviar_parada()
+    registro.registrar_evento("parada", {"modo_anterior": modo_anterior})
     if modo_anterior == "ia":
         # A IA levou o operador a apertar a parada: isso entra como penalidade no treino.
         aprendizado.registrar_parada()
@@ -457,3 +459,74 @@ def route_mapa_imagem():
     resposta = Response(dados, mimetype="image/png")
     resposta.headers["Cache-Control"] = "no-store"
     return resposta
+
+
+# ── Gravador de operacao e sessoes de experimento ───────────────────
+_STATUS_ERRO_REGISTRO = {
+    "banco_indisponivel": 503,
+    "sessao_em_andamento": 409,
+    "sessao_nao_esta_aberta": 409,
+    "sessao_inexistente": 404,
+}
+
+
+def _resposta_registro(ok: bool, resultado, chave: str = "resultado", status: int = 200):
+    if not ok:
+        return jsonify({"ok": False, "error": resultado}), _STATUS_ERRO_REGISTRO.get(resultado, 400)
+    return jsonify({"ok": True, chave: resultado}), status
+
+
+@app.route("/api/registro/status")
+def route_registro_status():
+    return jsonify({"ok": True, "registro": registro.status_snapshot()})
+
+
+@app.route("/api/registro/eventos")
+def route_registro_eventos():
+    limite = _inteiro("limite", 1, 1000) or 100
+    tipo = request.args.get("tipo") or None
+    return _resposta_registro(*registro.eventos_recentes(limite, tipo), chave="eventos")
+
+
+@app.route("/api/registro/sessoes", methods=["GET", "POST"])
+def route_registro_sessoes():
+    if request.method == "GET":
+        return _resposta_registro(*registro.listar_sessoes(request.args.get("condicao") or None), chave="sessoes")
+    payload = _corpo_json()
+    if payload is None:
+        return _json_invalido()
+    ok, resultado = registro.iniciar_sessao(
+        payload.get("participante"), payload.get("condicao"), payload.get("observacao", "")
+    )
+    return _resposta_registro(ok, resultado, chave="sessao", status=201)
+
+
+@app.route("/api/registro/sessoes/<int:sessao_id>")
+def route_registro_sessao(sessao_id: int):
+    return _resposta_registro(*registro.detalhar_sessao(sessao_id), chave="sessao")
+
+
+@app.route("/api/registro/sessoes/<int:sessao_id>/encerrar", methods=["POST"])
+def route_registro_encerrar(sessao_id: int):
+    return _resposta_registro(*registro.encerrar_sessao(sessao_id), chave="sessao")
+
+
+@app.route("/api/registro/sessoes/<int:sessao_id>/apagar", methods=["POST"])
+def route_registro_apagar(sessao_id: int):
+    return _resposta_registro(*registro.apagar_sessao(sessao_id))
+
+
+@app.route("/api/registro/sessoes/<int:sessao_id>/amostras.csv")
+def route_registro_csv(sessao_id: int):
+    ok, resultado = registro.exportar_csv(sessao_id)
+    if not ok:
+        return _resposta_registro(ok, resultado)
+    resposta = Response(resultado, mimetype="text/csv")
+    resposta.headers["Content-Disposition"] = f'attachment; filename="sessao_{sessao_id}_amostras.csv"'
+    resposta.headers["Cache-Control"] = "no-store"
+    return resposta
+
+
+@app.route("/api/registro/comparacao")
+def route_registro_comparacao():
+    return _resposta_registro(*registro.comparacao(), chave="condicoes")
