@@ -45,12 +45,11 @@ from pc_agv import arquivo_env
 
 _ENV_APLICADAS = arquivo_env.carregar()
 
+from pc_agv.config import DEFAULT_HOST as HOST, DEFAULT_PORT as PORT
 from pc_agv.hardware.kinect import release_kinect_usb_claims
 from pc_agv.iniciar_sistema import create_server
 
 
-HOST = os.environ.get("AGV_HOST", "0.0.0.0").strip() or "0.0.0.0"
-PORT = int(os.environ.get("AGV_PORT", "5000"))
 URL = f"http://127.0.0.1:{PORT}"
 _LOCK_HANDLE = None
 _RUNNING = True

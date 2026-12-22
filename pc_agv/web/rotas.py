@@ -46,6 +46,23 @@ def route_file_too_large(_error):
     return jsonify({"ok": False, "error": "file_too_large", "max_mb": MAX_UPLOAD_MB}), 413
 
 
+def _corpo_json() -> Optional[dict]:
+    """JSON body as a dict.
+
+    A missing or unparsable body counts as ``{}`` (every field has a default), but a
+    valid JSON value that is not an object (a list, a number, a string) returns None so
+    the route can answer 400 instead of crashing with AttributeError on ``.get``.
+    """
+    payload = request.get_json(silent=True)
+    if payload is None:
+        return {}
+    return payload if isinstance(payload, dict) else None
+
+
+def _json_invalido():
+    return jsonify({"ok": False, "error": "json_object_expected"}), 400
+
+
 
 def _detect_lan_ip() -> str:
     # Resolve o IP local mais util para outro dispositivo na mesma rede.
@@ -156,7 +173,9 @@ def route_kinect_reconnect():
 
 @app.route("/api/kinect/tilt", methods=["POST"])
 def route_kinect_tilt():
-    payload = request.get_json(silent=True) or {}
+    payload = _corpo_json()
+    if payload is None:
+        return _json_invalido()
     try:
         angle = float(payload.get("angle", 0.0))
     except (TypeError, ValueError):
@@ -170,8 +189,13 @@ def route_kinect_tilt():
 @app.route("/api/kinect/stabilization", methods=["GET", "POST"])
 def route_kinect_stabilization():
     if request.method == "POST":
-        payload = request.get_json(silent=True) or {}
-        enabled = bool(payload.get("enabled", True))
+        payload = _corpo_json()
+        if payload is None:
+            return _json_invalido()
+        enabled = payload.get("enabled", True)
+        # bool("false") e True: so aceita booleano de verdade, como o painel envia.
+        if not isinstance(enabled, bool):
+            return jsonify({"ok": False, "error": "invalid_enabled"}), 400
         applied = kinect.set_kinect_stabilization(enabled)
         return jsonify({"ok": True, "enabled": applied})
 
@@ -191,7 +215,9 @@ def route_face_register_face():
 
 @app.route("/api/face/select", methods=["POST"])
 def route_face_select():
-    payload = request.get_json(silent=True) or {}
+    payload = _corpo_json()
+    if payload is None:
+        return _json_invalido()
     ok, message = rostos.set_selected_face(str(payload.get("name", "")))
     status_code = 200 if ok else 404
     return jsonify({"ok": ok, "message": message, "face": rostos.face_status_snapshot()}), status_code
@@ -199,7 +225,9 @@ def route_face_select():
 
 @app.route("/api/control", methods=["POST"])
 def route_control():
-    payload = request.get_json(silent=True) or {}
+    payload = _corpo_json()
+    if payload is None:
+        return _json_invalido()
     mode = str(payload.get("mode", "manual")).strip().lower()
     if mode not in estado.MODOS:
         mode = "manual"
@@ -235,7 +263,9 @@ def route_control():
 @app.route("/api/settings", methods=["GET", "POST"])
 def route_settings():
     if request.method == "POST":
-        payload = request.get_json(silent=True) or {}
+        payload = _corpo_json()
+        if payload is None:
+            return _json_invalido()
         for chave in ("speed_limit_pct", "auto_speed_limit_pct"):
             if chave not in payload:
                 continue
@@ -304,7 +334,10 @@ def route_ia_status():
 
 @app.route("/api/ia/config", methods=["POST"])
 def route_ia_config():
-    ok, resultado = aprendizado.configurar(request.get_json(silent=True) or {})
+    payload = _corpo_json()
+    if payload is None:
+        return _json_invalido()
+    ok, resultado = aprendizado.configurar(payload)
     if not ok:
         return _erro_ia(resultado)
     return jsonify({"ok": True, "preferencias": resultado})
@@ -333,7 +366,9 @@ def route_ia_ativar_modelo(modelo_id: int):
 
 @app.route("/api/ia/apagar", methods=["POST"])
 def route_ia_apagar():
-    payload = request.get_json(silent=True) or {}
+    payload = _corpo_json()
+    if payload is None:
+        return _json_invalido()
     if payload.get("confirmar") is not True:
         return _erro_ia("confirmacao_necessaria")
     ok, resultado = aprendizado.apagar(str(payload.get("alvo", "")))
@@ -385,13 +420,18 @@ def route_mapa_novo():
 
 @app.route("/api/mapa/salvar", methods=["POST"])
 def route_mapa_salvar():
-    payload = request.get_json(silent=True) or {}
+    payload = _corpo_json()
+    if payload is None:
+        return _json_invalido()
     return _resposta_mapa(*mapeamento.salvar(payload.get("nome", "")))
 
 
 @app.route("/api/mapa/config", methods=["POST"])
 def route_mapa_config():
-    return _resposta_mapa(*mapeamento.configurar(request.get_json(silent=True) or {}))
+    payload = _corpo_json()
+    if payload is None:
+        return _json_invalido()
+    return _resposta_mapa(*mapeamento.configurar(payload))
 
 
 @app.route("/api/mapa/lista")

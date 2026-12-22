@@ -3,12 +3,12 @@
 Cada dicionario so deve ser lido/alterado com o lock correspondente.
 """
 
-import os
 import threading
 import time
 
 from pc_agv.config import (
     ZED_DEVICE,
+    env_int,
 )
 
 
@@ -90,7 +90,7 @@ lidar_state = {
 settings_lock = threading.Lock()
 
 settings = {
-    "speed_limit_pct": int(os.environ.get("AGV_SPEED_LIMIT_PCT", "100")),
+    "speed_limit_pct": env_int("AGV_SPEED_LIMIT_PCT", 100, 0, 100),
     # PWM maximo no modo auto, como o speed_limit_pct (as regras andam a no maximo 170 = 66%)
-    "auto_speed_limit_pct": int(os.environ.get("AGV_AUTO_SPEED_LIMIT_PCT", "40")),
+    "auto_speed_limit_pct": env_int("AGV_AUTO_SPEED_LIMIT_PCT", 40, 0, 100),
 }

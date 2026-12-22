@@ -287,6 +287,24 @@ class TestKinect(_Base):
                     self.assertEqual(resposta.get_json()["error"], "invalid_angle")
         tilt.assert_not_called()
 
+    def test_estabilizacao_liga_e_desliga(self):
+        with patch("pc_agv.hardware.kinect.set_kinect_stabilization", side_effect=lambda v: v) as definir:
+            for valor in (False, True):
+                with self.subTest(valor=valor):
+                    resposta = self.client.post("/api/kinect/stabilization", json={"enabled": valor})
+                    self.assertEqual(resposta.get_json(), {"ok": True, "enabled": valor})
+        self.assertEqual([c.args[0] for c in definir.call_args_list], [False, True])
+
+    def test_estabilizacao_recusa_valor_que_nao_e_booleano(self):
+        # bool("false") seria True: antes o painel ligava a estabilizacao ao pedir para desligar.
+        with patch("pc_agv.hardware.kinect.set_kinect_stabilization") as definir:
+            for valor in ("false", "0", 0, None, [False]):
+                with self.subTest(valor=valor):
+                    resposta = self.client.post("/api/kinect/stabilization", json={"enabled": valor})
+                    self.assertEqual(resposta.status_code, 400)
+                    self.assertEqual(resposta.get_json()["error"], "invalid_enabled")
+        definir.assert_not_called()
+
     def test_reconectar(self):
         with patch("pc_agv.hardware.kinect.request_reconnect") as reconectar:
             dados = self.client.post("/api/kinect/reconnect").get_json()
@@ -332,3 +350,60 @@ class TestRostos(_Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestCorpoJson(_Base):
+    """Toda rota que le JSON responde 400 (e nao 500) a um corpo que nao e objeto."""
+
+    ROTAS = (
+        "/api/control",
+        "/api/settings",
+        "/api/kinect/tilt",
+        "/api/kinect/stabilization",
+        "/api/face/select",
+        "/api/ia/config",
+        "/api/ia/apagar",
+        "/api/mapa/salvar",
+        "/api/mapa/config",
+    )
+
+    def test_corpo_que_nao_e_objeto_responde_400(self):
+        for rota in self.ROTAS:
+            for corpo in ([1, 2], "texto", 42, True):
+                with self.subTest(rota=rota, corpo=corpo):
+                    resposta = self.client.post(rota, json=corpo)
+                    self.assertEqual(resposta.status_code, 400)
+                    self.assertEqual(resposta.get_json(), {"ok": False, "error": "json_object_expected"})
+
+    def test_lista_nao_altera_o_controle(self):
+        antes = dict(estado.control_state)
+        self.client.post("/api/control", json=[{"mode": "auto", "speed": 100}])
+        self.assertEqual(estado.control_state["mode"], antes["mode"])
+        self.assertEqual(estado.control_state["manual_speed"], antes["manual_speed"])
+
+    def test_corpo_vazio_ou_ilegivel_usa_os_padroes(self):
+        for dados in (b"", b"{nao e json"):
+            with self.subTest(dados=dados):
+                resposta = self.client.post("/api/control", data=dados, content_type="application/json")
+                self.assertEqual(resposta.status_code, 200)
+                self.assertEqual((estado.control_state["mode"], estado.control_state["manual_speed"]), ("manual", 0))
+
+
+class TestIaValoresNaoFinitos(_Base):
+    def setUp(self):
+        super().setUp()
+        self._banco = aprendizado_isolado()
+        self._banco.__enter__()
+
+    def tearDown(self):
+        self._banco.__exit__(None, None, None)
+        super().tearDown()
+
+    def test_velocidade_nan_ou_infinita_responde_400(self):
+        # O parser JSON do Python aceita NaN/Infinity; int() deles estourava em 500.
+        for literal in (b"NaN", b"Infinity", b"-Infinity"):
+            with self.subTest(literal=literal):
+                resposta = self.client.post("/api/ia/config", data=b'{"velocidade_max": ' + literal + b"}",
+                                            content_type="application/json")
+                self.assertEqual(resposta.status_code, 400)
+                self.assertEqual(resposta.get_json()["error"], "valor_invalido")

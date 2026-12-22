@@ -9,6 +9,9 @@ from typing import Optional
 from pc_agv.config import (
     MIN_FORWARD_PWM,
     MIN_TURN_PWM,
+    env_bool,
+    env_int,
+    env_str,
     log,
 )
 from pc_agv import estado
@@ -25,11 +28,11 @@ LEITURA_LOCK_S = 0.2
 _arduino_serial = None
 
 _arduino_state = {
-    "enabled": os.environ.get("AGV_ARDUINO_ENABLED", "1").strip() == "1",
+    "enabled": env_bool("AGV_ARDUINO_ENABLED", True),
     "connected": False,
     "port": None,
-    "baud": int(os.environ.get("AGV_ARDUINO_BAUD", "9600")),
-    "protocol": str(os.environ.get("AGV_ARDUINO_PROTOCOL", "csv")).strip().lower() or "csv",
+    "baud": env_int("AGV_ARDUINO_BAUD", 9600, 1),
+    "protocol": env_str("AGV_ARDUINO_PROTOCOL", "csv").lower(),
     "last_command": None,
     "last_error": None,
     "last_tx_at": 0.0,
@@ -57,7 +60,7 @@ def _porta_da_placa_mae(port: str) -> bool:
 
 
 def _candidate_arduino_ports():
-    preferred = os.environ.get("AGV_ARDUINO_PORT", "").strip()
+    preferred = env_str("AGV_ARDUINO_PORT", "")
     ports = []
     if preferred:
         ports.append(preferred)

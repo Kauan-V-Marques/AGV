@@ -8,6 +8,7 @@ Com amostras novas suficientes e o AGV parado, treina um modelo novo em segundo
 plano. Tudo fica no banco SQLite: reiniciar o sistema nao perde o que foi aprendido.
 """
 
+import math
 import os
 import threading
 from typing import Any, Optional
@@ -385,7 +386,8 @@ def configurar(payload: dict) -> tuple[bool, Any]:
             novas[chave] = payload[chave]
     if "velocidade_max" in payload:
         valor = payload["velocidade_max"]
-        if isinstance(valor, bool) or not isinstance(valor, (int, float)):
+        # O parser JSON do Python aceita NaN e Infinity: int() deles estoura (500).
+        if isinstance(valor, bool) or not isinstance(valor, (int, float)) or not math.isfinite(valor):
             return False, "valor_invalido"
         novas["velocidade_max"] = util.clamp(int(valor), 0, 100)
     with _lock:
