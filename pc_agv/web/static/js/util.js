@@ -2,13 +2,15 @@
 
 export const $ = (id) => document.getElementById(id);
 
+// NaN/Infinity (leitura invalida) aparecem como "--", nunca como "NaN m".
 export function fmtMetros(valor) {
-  return typeof valor === "number" ? valor.toFixed(2) + " m" : "--";
+  return Number.isFinite(valor) ? valor.toFixed(2) + " m" : "--";
 }
 
 // Mesmas faixas do modo autonomo (pc_agv/controle.py).
+// NaN e "sem leitura" (antes caia em "livre", o nivel mais seguro); Infinity e livre.
 export function nivelDistancia(distancia) {
-  if (typeof distancia !== "number") return "nenhum";
+  if (typeof distancia !== "number" || Number.isNaN(distancia)) return "nenhum";
   if (distancia < 0.35) return "perigo";
   if (distancia < 0.6) return "alerta";
   if (distancia < 0.95) return "atencao";

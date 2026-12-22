@@ -1,6 +1,6 @@
 // Auto-aprendizado: indicadores, passos, ajustes, treino, modelos salvos e curva de treino.
 
-import { postJson } from "./api.js";
+import { getJson, postJson } from "./api.js";
 import { uiState } from "./estado.js";
 import { $, aviso, definirTexto } from "./util.js";
 
@@ -148,8 +148,7 @@ function mostrarVelocidade(slider, valor) {
 // ── Modelos salvos e curva de treino ────────────────────────────────
 async function carregarModelos() {
   try {
-    const resposta = await fetch("/api/ia/modelos", { cache: "no-store" });
-    const dados = await resposta.json();
+    const dados = await getJson("/api/ia/modelos");
     mostrarModelos(dados.modelos || []);
   } catch (erro) {
     console.warn("Falha ao ler os modelos", erro);

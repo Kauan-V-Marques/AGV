@@ -2,6 +2,7 @@
 // folgas por setor. Desenhado na pagina Telemetria e no HUD; so le /api/lidar
 // quando um dos dois esta visivel.
 
+import { getJson } from "./api.js";
 import { $, fmtMetros, gravarPreferencia, lerPreferencia, nivelDistancia } from "./util.js";
 
 const SETORES = ["frente", "frente_esq", "esquerda", "tras_esq", "tras", "tras_dir", "direita", "frente_dir"];
@@ -157,8 +158,7 @@ async function ler() {
   clearTimeout(timer);
   if (secaoVisivel() || hudVisivel()) {
     try {
-      const resposta = await fetch("/api/lidar", { cache: "no-store" });
-      ultimo = (await resposta.json()).lidar;
+      ultimo = (await getJson("/api/lidar")).lidar;
       const folgas = (ultimo && ultimo.folgas) || {};
       SETORES.forEach((setor) => atualizarFolga(setor, folgas[setor]));
       $("radar-sub").textContent = ultimo && ultimo.online

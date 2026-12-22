@@ -1,6 +1,6 @@
 // Ajustes: tema, bipe, velocidade maxima, link para outro dispositivo e Kinect.
 
-import { postJson } from "./api.js";
+import { getJson, postJson } from "./api.js";
 import { uiState } from "./estado.js";
 import { $, aviso, gravarPreferencia, lerPreferencia } from "./util.js";
 
@@ -43,7 +43,8 @@ function iniciarLimite(sliderId, displayId, chave, preferencia, padrao) {
 
   async function sendSpeedLimit(pct) {
     try {
-      await postJson("/api/settings", { [chave]: pct });
+      const resposta = await postJson("/api/settings", { [chave]: pct });
+      if (!resposta.ok) aviso("O AGV recusou o limite de velocidade.", "erro");
     } catch (error) {
       console.error(error);
       aviso("Não foi possível aplicar o limite de velocidade.", "erro");
@@ -90,8 +91,7 @@ async function resolveShareLink() {
     return;
   }
   try {
-    const response = await fetch("/api/access_link", { cache: "no-store" });
-    const payload = await response.json();
+    const payload = await getJson("/api/access_link");
     uiState.shareLink = payload.url || (location.origin + "/");
   } catch (error) {
     console.error(error);
@@ -152,6 +152,11 @@ async function setStabilization(enabled) {
   chave.dataset.enviando = "1";
   try {
     const response = await postJson("/api/kinect/stabilization", { enabled: !!enabled });
+    if (!response.ok) {
+      chave.checked = !enabled;
+      aviso("O AGV recusou o ajuste da estabilização do Kinect.", "erro");
+      return;
+    }
     chave.checked = !!response.enabled;
     aviso(response.enabled ? "Estabilização ligada." : "Estabilização desligada.", "ok", 2200);
   } catch (error) {

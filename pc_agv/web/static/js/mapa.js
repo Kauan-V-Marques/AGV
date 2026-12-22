@@ -1,6 +1,6 @@
 // Auto-mapeamento: indicadores, canvas do mapa (zoom, arrasto, seguir o AGV), controles e mapas salvos.
 
-import { postJson } from "./api.js";
+import { getJson, postJson } from "./api.js";
 import { $, aviso, definirTexto } from "./util.js";
 
 const ERROS = {
@@ -48,8 +48,7 @@ export function atualizarResumoMapa(resumo) {
 async function lerStatus() {
   if (!secaoVisivel()) return;
   try {
-    const resposta = await fetch("/api/mapa/status", { cache: "no-store" });
-    const dados = await resposta.json();
+    const dados = await getJson("/api/mapa/status");
     aplicarStatus(dados.mapa);
   } catch (erro) {
     console.warn("Falha ao ler o mapa", erro);
@@ -362,8 +361,7 @@ async function comando(url, corpo, sucesso) {
 
 async function carregarLista() {
   try {
-    const resposta = await fetch("/api/mapa/lista", { cache: "no-store" });
-    const dados = await resposta.json();
+    const dados = await getJson("/api/mapa/lista");
     mostrarLista(dados.mapas || []);
   } catch (erro) {
     console.warn("Falha ao listar os mapas", erro);

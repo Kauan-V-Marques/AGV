@@ -31,3 +31,4 @@ Thumbs.db
 # Configuracao local da maquina (modelo em agv.env.exemplo)
 agv.env
 .coverage
+htmlcov/

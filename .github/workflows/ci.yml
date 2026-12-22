@@ -21,6 +21,10 @@ jobs:
           python-version: "3.11"
           cache: pip
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
       - name: Dependencias do sistema (compilar o dlib)
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake build-essential
 
@@ -38,6 +42,9 @@ jobs:
             cp "$f" /tmp/verificar.mjs
             node --check /tmp/verificar.mjs || { echo "::error file=$f::erro de sintaxe"; exit 1; }
           done
+
+      - name: Testes do JavaScript do painel
+        run: node --test tests/js/*.test.mjs
 
       - name: Testes com cobertura
         run: |

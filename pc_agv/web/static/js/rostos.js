@@ -1,6 +1,6 @@
 // Reconhecimento facial: selecao da pessoa procurada na ZED, cadastro por foto e bipe.
 
-import { postJson } from "./api.js";
+import { lerResposta, postJson } from "./api.js";
 import { uiState } from "./estado.js";
 import { $, aviso } from "./util.js";
 
@@ -13,6 +13,7 @@ const ERROS_CADASTRO = {
   failed_to_save_image: "O AGV não conseguiu salvar a foto.",
   face_database_unreadable: "O banco de rostos do AGV está ilegível; o cadastro foi recusado para não apagá-lo.",
   file_too_large: "A foto é grande demais.",
+  http_413: "A foto é grande demais.",
 };
 
 // ── Bipe ────────────────────────────────────────────────────────────
@@ -185,7 +186,8 @@ export async function registerFace() {
   button.classList.add("ocupado");
   try {
     const response = await fetch("/api/face/register_face", { method: "POST", body: form });
-    const payload = await response.json();
+    // Um 413 de um proxy na frente do AGV vem em HTML: lerResposta vira { ok: false, error: "http_413" }.
+    const payload = await lerResposta(response);
     if (!response.ok || !payload.ok) {
       const codigo = payload && payload.error ? payload.error : "erro desconhecido";
       aviso("Não foi possível cadastrar o rosto. " + (ERROS_CADASTRO[codigo] || codigo), "erro", 6000);
